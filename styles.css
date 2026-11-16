@@ -40,8 +40,8 @@ button {
   min-height: 100%;
   display: grid;
   grid-template-rows: auto minmax(190px, 1fr) auto auto auto auto auto auto;
-  gap: 12px;
-  padding: max(14px, env(safe-area-inset-top)) 12px max(18px, env(safe-area-inset-bottom));
+  gap: 7px;
+  padding: max(9px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
   overflow-x: hidden;
 }
 
@@ -50,8 +50,8 @@ button {
   max-width: 100%;
   min-width: 0;
   display: grid;
-  gap: 6px;
-  min-height: 54px;
+  gap: 4px;
+  min-height: 0;
   justify-items: center;
   text-align: center;
 }
@@ -126,11 +126,11 @@ button {
   min-width: 0;
   display: grid;
   place-items: center;
-  min-height: calc(var(--card-h) + 148px);
+  min-height: calc(var(--card-h) + 108px);
   overflow: hidden;
   perspective: 880px;
   perspective-origin: 50% 18%;
-  padding-bottom: 22px;
+  padding-bottom: 4px;
 }
 
 .mechanic-stage {
@@ -301,7 +301,7 @@ button {
   position: relative;
   width: 100%;
   max-width: min(100%, 560px);
-  height: calc(var(--card-h) + 138px);
+  height: calc(var(--card-h) + 108px);
   overflow: hidden;
   touch-action: none;
   user-select: none;
@@ -319,7 +319,7 @@ button {
 .card-back {
   position: absolute;
   left: 50%;
-  bottom: 56px;
+  bottom: 42px;
   width: var(--card-w);
   height: var(--card-h);
   border: 1px solid rgba(255, 246, 226, 0.42);
@@ -408,14 +408,14 @@ button {
 .controls .primary {
   width: 100%;
   min-width: 0;
-  min-height: 50px;
+  min-height: 44px;
   padding: 8px 6px;
   font-size: 13px;
   line-height: 1.15;
 }
 
 .selected {
-  min-height: 28px;
+  min-height: 8px;
   display: flex;
   gap: 5px;
   justify-content: center;

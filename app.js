@@ -215,7 +215,7 @@
         if (state.session.recipe.layout === "row_3") {
           showSpread(false);
         } else {
-          showReveal(card, false);
+          showReveal(card, true);
         }
       }
       return;
