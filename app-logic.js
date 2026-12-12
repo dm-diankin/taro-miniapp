@@ -470,6 +470,56 @@
     return slots;
   }
 
+  function focusedFanSlots(deckSize, focusIndex, focusNormalized) {
+    var count = Math.max(0, deckSize || 0);
+    if (!count) return [];
+    if (count === 1) return visualFanSlots(1, 1);
+    var focus = Math.max(0, Math.min(count - 1, focusIndex || 0));
+    var focusOffset = clamp(
+      typeof focusNormalized === "number" ? focusNormalized - 0.5 : focus / (count - 1) - 0.5,
+      -0.5,
+      0.5
+    );
+    var gapWeights = [];
+    for (var gap = 0; gap < count - 1; gap += 1) {
+      var distance = Math.abs((gap + 0.5) - focus);
+      var localSpread = Math.exp(-Math.pow(distance / 3.15, 2));
+      var weight = 0.34 + localSpread * 5.8;
+      gapWeights.push(weight);
+    }
+    var leftWeight = gapWeights.slice(0, focus).reduce(function (sum, weight) { return sum + weight; }, 0);
+    var rightWeight = gapWeights.slice(focus).reduce(function (sum, weight) { return sum + weight; }, 0);
+    var positions = new Array(count);
+    positions[focus] = focusOffset;
+    var position = focusOffset;
+    for (var left = focus - 1; left >= 0; left -= 1) {
+      position -= leftWeight ? gapWeights[left] / leftWeight * (focusOffset + 0.5) : 0;
+      positions[left] = position;
+    }
+    position = focusOffset;
+    for (var right = focus; right < count - 1; right += 1) {
+      position += rightWeight ? gapWeights[right] / rightWeight * (0.5 - focusOffset) : 0;
+      positions[right + 1] = position;
+    }
+    var slots = [];
+    for (var i = 0; i < count; i += 1) {
+      position = positions[i];
+      var centerPull = 1 - Math.min(1, Math.abs(position) * 2);
+      var arcY = Math.pow(centerPull, 0.72);
+      slots.push({
+        slot: i,
+        normalized: i / (count - 1),
+        logicalIndex: i,
+        offset: position,
+        arcY: arcY,
+        angle: fanAxisAngle(position, arcY) + stableJitter(i, count) * 0.75,
+        scale: 0.955 + centerPull * 0.065,
+        zIndex: 100 + i
+      });
+    }
+    return slots;
+  }
+
   function irregularFanOffset(normalized) {
     var centered = normalized - 0.5;
     var shaped = Math.sign(centered) * Math.pow(Math.abs(centered) * 2, 0.84) * 0.5;
@@ -569,6 +619,7 @@
     normalizedFromPointer: normalizedFromPointer,
     indexFromNormalized: indexFromNormalized,
     visualFanSlots: visualFanSlots,
+    focusedFanSlots: focusedFanSlots,
     cardIdFromIndexItem: cardIdFromIndexItem,
     displayName: displayName
   };

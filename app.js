@@ -7,6 +7,7 @@
     cards: [],
     session: null,
     focusIndex: 0,
+    focusNormalized: 0,
     dragStart: null,
     devMode: false,
     question: "",
@@ -69,15 +70,18 @@
       state.hintText = (params.get("hint_text") || "").trim();
       state.focusLabel = (params.get("focus_label") || "").trim();
       state.devMode = params.get("dev") === "1" || params.get("debug") === "1";
-      debugPosition.hidden = !state.devMode;
       var recipe = Object.assign({}, logic.RECIPES[recipeId]);
       if (!recipe.recipe_id) throw new Error("Неизвестный рецепт.");
       if (role) recipe.role = role;
       if (state.question) recipe.question = state.question;
       renderQuestion();
       state.cards = await loadCards();
-      var deckState = parseDeckState(params.get("deck_state"));
+      var orderedTest = params.get("ordered") === "1";
+      var deckState = orderedTest
+        ? { card_order: logic.orderCards(state.cards).map(function (card) { return card.card_id; }) }
+        : parseDeckState(params.get("deck_state"));
       state.session = logic.createSession(recipe, state.cards, null, deckState);
+      if (orderedTest) deckStateLine.textContent = "Тестовый режим: колода собрана в каноническом порядке от Шута до Короля Пентаклей.";
       attachFanEvents();
       renderFan();
       updateStatus();
@@ -114,16 +118,16 @@
 
   function renderFan() {
     fan.innerHTML = "";
-    var slots = logic.visualFanSlots(state.session.deck.length, 29);
-    var activeSlot = nearestVisualSlot(slots, state.focusIndex);
+    var slots = logic.focusedFanSlots(state.session.deck.length, state.focusIndex, state.focusNormalized);
+    var activeSlot = state.focusIndex;
     var candidateSlot = state.session.candidate
-      ? nearestVisualSlot(slots, state.session.deck.indexOf(state.session.candidate))
+      ? state.session.deck.indexOf(state.session.candidate)
       : -1;
     slots.forEach(function (slot) {
       var item = document.createElement("button");
       item.type = "button";
       item.className = "card-back";
-      item.setAttribute("aria-label", "Позиция в веере " + (slot.slot + 1));
+      item.setAttribute("aria-label", "Карта " + (slot.logicalIndex + 1) + " из " + slots.length);
       item.dataset.index = String(slot.logicalIndex);
       item.style.setProperty("--slot-index", slot.slot);
       item.style.setProperty("--slot-count", slots.length);
@@ -139,7 +143,7 @@
       item.style.setProperty("--focus-z", slot.zIndex + 80);
       if (slot.slot === activeSlot) item.classList.add("focused");
       if (slot.slot === candidateSlot) item.classList.add("candidate");
-      if (Math.abs(slot.slot - activeSlot) === 1) item.classList.add("near-focused");
+      if (Math.abs(slot.logicalIndex - activeSlot) <= 3 && slot.logicalIndex !== activeSlot) item.classList.add("near-focused");
       fan.appendChild(item);
     });
     focusCard(Math.min(state.focusIndex, state.session.deck.length - 1), { render: false });
@@ -185,13 +189,17 @@
 
   function focusFromPointer(clientX) {
     var normalized = logic.normalizedFromPointer(clientX, fan.getBoundingClientRect());
-    focusCard(logic.indexFromNormalized(normalized, state.session.deck.length));
+    focusCard(logic.indexFromNormalized(normalized, state.session.deck.length), { normalized: normalized });
   }
 
   function focusCard(index, options) {
     if (index < 0 || index >= state.session.deck.length) return;
     if (state.focusIndex !== index) hapticSelection();
     state.focusIndex = index;
+    if (options && typeof options.normalized === "number") state.focusNormalized = options.normalized;
+    else if (!options || options.preserveNormalized !== true) {
+      state.focusNormalized = state.session.deck.length > 1 ? index / (state.session.deck.length - 1) : 0.5;
+    }
     if (!options || options.render !== false) {
       updateFanFocus();
     }
@@ -225,31 +233,31 @@
   }
 
   function updateFanFocus() {
-    var slots = logic.visualFanSlots(state.session.deck.length, 29);
-    var activeSlot = nearestVisualSlot(slots, state.focusIndex);
+    var slots = logic.focusedFanSlots(state.session.deck.length, state.focusIndex, state.focusNormalized);
+    var activeSlot = state.focusIndex;
     var candidateSlot = state.session.candidate
-      ? nearestVisualSlot(slots, state.session.deck.indexOf(state.session.candidate))
+      ? state.session.deck.indexOf(state.session.candidate)
       : -1;
     Array.prototype.forEach.call(fan.children, function (item, index) {
       item.classList.toggle("focused", index === activeSlot);
-      item.classList.toggle("near-focused", Math.abs(index - activeSlot) === 1);
-      if (slots[index]) item.dataset.index = String(slots[index].logicalIndex);
+      item.classList.toggle("near-focused", Math.abs(index - activeSlot) <= 3 && index !== activeSlot);
+      if (slots[index]) {
+        var slot = slots[index];
+        item.dataset.index = String(slot.logicalIndex);
+        item.style.setProperty("--offset", slot.offset.toFixed(4));
+        item.style.setProperty("--arc-y", slot.arcY.toFixed(4));
+        item.style.setProperty("--angle", slot.angle.toFixed(3) + "deg");
+        item.style.setProperty("--fan-scale", slot.scale.toFixed(4));
+        item.style.setProperty("--focus-scale", (slot.scale + 0.055).toFixed(4));
+        item.style.setProperty("--fan-y", fanY(slot.arcY) + "px");
+        item.style.setProperty("--focus-y", fanY(slot.arcY, 28) + "px");
+        item.style.setProperty("--focus-angle", (slot.angle * 0.42).toFixed(3) + "deg");
+        item.style.setProperty("--z", slot.zIndex);
+        item.style.setProperty("--focus-z", slot.zIndex + 180);
+      }
       item.classList.toggle("candidate", index === candidateSlot);
     });
     updateDebugPosition();
-  }
-
-  function nearestVisualSlot(slots, logicalIndex) {
-    var best = 0;
-    var bestDistance = Infinity;
-    slots.forEach(function (slot, index) {
-      var distance = Math.abs(slot.logicalIndex - logicalIndex);
-      if (distance < bestDistance) {
-        best = index;
-        bestDistance = distance;
-      }
-    });
-    return best;
   }
 
   function renderSelected() {
@@ -625,9 +633,9 @@
   }
 
   function updateDebugPosition() {
-    if (!state.devMode || !debugPosition || !state.session) return;
+    if (!debugPosition || !state.session) return;
     var total = state.session.deck.length;
-    debugPosition.textContent = total ? (state.focusIndex + 1) + " / " + total : "";
+    debugPosition.textContent = total ? (state.focusIndex + 1) + " из " + total : "";
   }
 
   function fanY(arcY, lift) {

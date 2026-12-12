@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>TARO Card Picker</title>
-    <link rel="stylesheet" href="styles.css?v=20261116-direct-reveal-compact">
+    <link rel="stylesheet" href="styles.css?v=20261212-full-deck-focus-lens">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
   </head>
   <body>
@@ -12,13 +12,13 @@
       <section class="topbar" aria-live="polite">
         <div id="status">Загрузка колоды...</div>
         <div id="deck-state" class="deck-state">Это ваша колода. Она в том порядке, в котором вы оставили её в прошлый раз.</div>
-        <div id="hint">Проведите пальцем по картам и отпустите на выбранной.</div>
+        <div id="hint">Нажмите и ведите по колоде. Отпустите на выбранной карте.</div>
         <div id="question-panel" class="question-panel" hidden>
           <div id="question-label" class="question-label">Вопрос</div>
           <div id="question-text" class="question-text"></div>
         </div>
         <div id="deck-count" class="deck-count">78 карт</div>
-        <div id="debug-position" class="debug-position" hidden></div>
+        <div id="debug-position" class="debug-position" aria-live="polite">1 из 78</div>
       </section>
 
       <section class="table">
@@ -65,7 +65,7 @@
       <section id="error" class="error" hidden></section>
     </main>
 
-    <script src="app-logic.js?v=20261116-persisted-deck-hotfix"></script>
-    <script src="app.js?v=20261116-direct-reveal-compact"></script>
+    <script src="app-logic.js?v=20261212-focus-anchor-ordered-test"></script>
+    <script src="app.js?v=20261212-focus-anchor-ordered-test"></script>
   </body>
 </html>

@@ -114,10 +114,11 @@ button {
   min-height: 20px;
   padding: 3px 7px;
   border-radius: 5px;
-  color: var(--muted);
-  background: rgba(0, 0, 0, 0.24);
-  border: 1px solid rgba(243, 234, 220, 0.14);
-  font-size: 12px;
+  color: #f1d9a6;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(201, 164, 93, 0.34);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 
 .table {
@@ -336,7 +337,7 @@ button {
     scale(var(--fan-scale))
     rotateX(4deg)
     rotate(var(--angle));
-  transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+  transition: transform 90ms ease-out, box-shadow 90ms ease-out, filter 90ms ease-out;
   touch-action: none;
 }
 
